@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Wi-Fi Hub — Minimalist Router Manager</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0B0F17;
+      --card-bg: #131B26;
+      --text: #F1F5F9;
+      --text-muted: #8B9AB0;
+      --border: #1E293B;
+      --primary: #38BDF8;
+      --success: #10B981;
+      --danger: #EF4444;
+      --accent: #6366F1;
+    }
+    body.light {
+      --bg: #F8F9FA;
+      --card-bg: #FFFFFF;
+      --text: #0F172A;
+      --text-muted: #64748B;
+      --border: #E2E8F0;
+      --primary: #0284C7;
+      --success: #059669;
+      --danger: #DC2626;
+      --accent: #4F46E5;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background: var(--bg); color: var(--text); padding: 16px; transition: background 0.25s, color 0.25s; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .header h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+    .header p { font-size: 12px; color: var(--text-muted); }
+    .btn-icon { background: var(--card-bg); border: 1px solid var(--border); color: var(--text); width: 38px; height: 38px; border-radius: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 18px; padding: 18px; margin-bottom: 16px; }
+    .metric-row { display: flex; justify-content: space-between; text-align: center; margin-top: 14px; }
+    .metric-item { flex: 1; }
+    .metric-item .val { font-size: 17px; font-weight: 800; color: var(--text); }
+    .metric-item .lbl { font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; margin-bottom: 4px; }
+    .divider-v { width: 1px; background: var(--border); height: 36px; }
+    .device-card { display: flex; flex-direction: column; gap: 12px; }
+    .device-top { display: flex; justify-content: space-between; align-items: center; }
+    .device-info { display: flex; align-items: center; gap: 12px; }
+    .device-icon { width: 40px; height: 40px; border-radius: 12px; background: rgba(56, 189, 248, 0.1); color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 18px; }
+    .device-icon.blocked { background: rgba(239, 68, 68, 0.1); color: var(--danger); }
+    .device-name { font-weight: 700; font-size: 15px; }
+    .device-name.blocked-text { text-decoration: line-through; opacity: 0.6; }
+    .device-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .btn-action { padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 700; cursor: pointer; border: 1px solid; }
+    .btn-block { background: transparent; border-color: rgba(239,68,68,0.4); color: var(--danger); }
+    .btn-unblock { background: transparent; border-color: var(--success); color: var(--success); }
+    .device-bottom { display: flex; justify-content: space-between; font-size: 12px; border-top: 1px solid var(--border); padding-top: 10px; }
+    .speed-tag { color: var(--primary); font-weight: 700; }
+    .data-tag { color: var(--success); font-weight: 700; }
+    .run-btn { background: var(--text); color: var(--bg); border: none; padding: 7px 14px; border-radius: 20px; font-weight: 700; font-size: 12px; cursor: pointer; }
+    .badge { padding: 3px 8px; border-radius: 10px; font-size: 10px; font-weight: 700; background: rgba(16, 185, 129, 0.15); color: var(--success); }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1>Wi-Fi Hub</h1>
+      <p>Fiber Gateway 192.168.1.1</p>
+    </div>
+    <div style="display: flex; gap: 8px;">
+      <button class="btn-icon" onclick="toggleTheme()" title="Toggle Theme">🌓</button>
+      <button class="btn-icon" onclick="rebootRouter()" title="Reboot Router">🔄</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <span style="font-size: 26px;">📶</span>
+        <div>
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <span style="font-weight: 700; font-size: 15px;">Gateway Status</span>
+            <span class="badge">Online</span>
+          </div>
+          <p style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">5 GHz + 2.4 GHz Dual Band</p>
+        </div>
+      </div>
+      <div style="text-align: right;">
+        <div id="liveTotalSpeed" style="font-size: 18px; font-weight: 800; color: var(--primary);">0.00 MB/s</div>
+        <p style="font-size: 11px; color: var(--text-muted);">Total Load</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+      <span style="font-size: 15px; font-weight: 700;">Speed & Latency</span>
+      <button class="run-btn" id="speedBtn" onclick="runSpeedTest()">⚡ Test Speed</button>
+    </div>
+    <div class="metric-row">
+      <div class="metric-item">
+        <div class="lbl">PING</div>
+        <div class="val" id="valPing">12 ms</div>
+      </div>
+      <div class="divider-v"></div>
+      <div class="metric-item">
+        <div class="lbl">DOWNLOAD</div>
+        <div class="val" id="valDl">52.4 Mbps</div>
+      </div>
+      <div class="divider-v"></div>
+      <div class="metric-item">
+        <div class="lbl">UPLOAD</div>
+        <div class="val" id="valUl">24.1 Mbps</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display: flex; justify-content: space-between; align-items: center; margin: 20px 0 10px;">
+    <h2 style="font-size: 16px; font-weight: 700;">Active Devices (<span id="activeCount">7</span>)</h2>
+    <span id="blockedCount" style="font-size: 12px; font-weight: 600; color: var(--danger);">1 Blocked</span>
+  </div>
+
+  <div id="devicesList"></div>
+
+  <script>
+    let isDark = true;
+    function toggleTheme() {
+      isDark = !isDark;
+      document.body.className = isDark ? '' : 'light';
+    }
+
+    const devices = [
+      { id: 1, name: "OnePlus 9 Pro 5G", ip: "192.168.1.10", mac: "7C:49:EB:18:22:91", band: "5 GHz (Wi-Fi 6)", speed: 520, total: 4210, blocked: false, icon: "📱" },
+      { id: 2, name: "Apple iPhone 15 Pro Max", ip: "192.168.1.12", mac: "AC:BC:32:84:1E:5A", band: "5 GHz (Wi-Fi 6)", speed: 890, total: 6850, blocked: false, icon: "📱" },
+      { id: 3, name: "Samsung Galaxy S24 Ultra", ip: "192.168.1.15", mac: "38:01:46:7A:B9:0C", band: "5 GHz", speed: 1240, total: 9340, blocked: false, icon: "📱" },
+      { id: 4, name: "Samsung 65\" QLED 4K Smart TV", ip: "192.168.1.18", mac: "F4:34:F0:B2:91:80", band: "5 GHz", speed: 2850, total: 21450, blocked: false, icon: "📺" },
+      { id: 5, name: "Apple iPad Air (M2)", ip: "192.168.1.22", mac: "3C:06:30:19:64:DF", band: "5 GHz", speed: 340, total: 3120, blocked: false, icon: "💻" },
+      { id: 6, name: "Xiaomi 13T Pro", ip: "192.168.1.28", mac: "A4:C3:F0:48:9A:13", band: "2.4 GHz", speed: 190, total: 2840, blocked: false, icon: "📱" },
+      { id: 7, name: "Dell XPS 15 (Windows 11)", ip: "192.168.1.35", mac: "DC:A6:32:8B:10:44", band: "5 GHz", speed: 780, total: 11200, blocked: false, icon: "💻" },
+      { id: 8, name: "Infinix Note 40 Pro", ip: "192.168.1.41", mac: "B4:E6:2D:9A:02:18", band: "2.4 GHz", speed: 0, total: 340, blocked: true, icon: "📱" }
+    ];
+
+    function renderDevices() {
+      const container = document.getElementById('devicesList');
+      container.innerHTML = '';
+      let totalSpeed = 0;
+      let active = 0;
+      let blocked = 0;
+
+      devices.forEach(d => {
+        if (!d.blocked) {
+          totalSpeed += d.speed;
+          active++;
+        } else {
+          blocked++;
+        }
+
+        const card = document.createElement('div');
+        card.className = 'card device-card';
+        card.innerHTML = `
+          <div class="device-top">
+            <div class="device-info">
+              <div class="device-icon ${d.blocked ? 'blocked' : ''}">${d.icon}</div>
+              <div>
+                <div class="device-name ${d.blocked ? 'blocked-text' : ''}">${d.name}</div>
+                <div class="device-sub">${d.ip} • ${d.mac}</div>
+              </div>
+            </div>
+            <button class="btn-action ${d.blocked ? 'btn-unblock' : 'btn-block'}" onclick="toggleBlock(${d.id})">
+              ${d.blocked ? 'Unblock' : 'Block'}
+            </button>
+          </div>
+          <div class="device-bottom">
+            <div><span style="color:var(--text-muted)">Live: </span><span class="speed-tag">${d.blocked ? '0 KB/s' : (d.speed >= 1024 ? (d.speed/1024).toFixed(1) + ' MB/s' : Math.round(d.speed) + ' KB/s')}</span></div>
+            <div><span style="color:var(--text-muted)">Data: </span><span class="data-tag">${(d.total/1024).toFixed(2)} GB</span></div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      document.getElementById('liveTotalSpeed').innerText = (totalSpeed / 1024).toFixed(2) + ' MB/s';
+      document.getElementById('activeCount').innerText = active;
+      document.getElementById('blockedCount').innerText = blocked + ' Blocked';
+    }
+
+    function toggleBlock(id) {
+      const d = devices.find(x => x.id === id);
+      if (d) {
+        d.blocked = !d.blocked;
+        renderDevices();
+      }
+    }
+
+    function rebootRouter() {
+      if (confirm("Reboot gateway router (192.168.1.1)?")) {
+        alert("Reboot signal sent successfully!");
+      }
+    }
+
+    function runSpeedTest() {
+      const btn = document.getElementById('speedBtn');
+      btn.innerText = "Testing...";
+      let count = 0;
+      const interval = setInterval(() => {
+        count++;
+        document.getElementById('valPing').innerText = Math.floor(10 + Math.random() * 5) + " ms";
+        document.getElementById('valDl').innerText = (40 + Math.random() * 20).toFixed(1) + " Mbps";
+        document.getElementById('valUl').innerText = (20 + Math.random() * 10).toFixed(1) + " Mbps";
+        if (count >= 10) {
+          clearInterval(interval);
+          btn.innerText = "⚡ Test Speed";
+        }
+      }, 200);
+    }
+
+    setInterval(() => {
+      devices.forEach(d => {
+        if (!d.blocked) {
+          d.speed = Math.max(40, d.speed + (Math.random() * 160 - 80));
+          d.total += (d.speed / 1024) * 0.002;
+        }
+      });
+      renderDevices();
+    }, 2000);
+
+    renderDevices();
+  </script>
+</body>
+</html>
